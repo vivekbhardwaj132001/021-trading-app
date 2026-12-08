@@ -4,20 +4,21 @@ import '../app_scope.dart';
 import '../core/money.dart';
 import '../market/quote.dart';
 import '../market/stock.dart';
+import 'change_pill.dart';
 import 'flash_on_tick.dart';
+import 'stock_avatar.dart';
 import 'trade_colors.dart';
 
-/// One dense market row: symbol and name on the left, live LTP with flash,
-/// change and change % on the right.
+/// One dense market row: logo, symbol and name on the left; live LTP with
+/// flash, absolute change and a % pill on the right.
 ///
 /// Only the price block listens to the feed, so the static parts of the row
 /// are built once.
 class QuoteRow extends StatelessWidget {
-  const QuoteRow({super.key, required this.symbol, this.onTap, this.leading, this.trailing});
+  const QuoteRow({super.key, required this.symbol, this.onTap, this.trailing});
 
   final String symbol;
   final VoidCallback? onTap;
-  final Widget? leading;
   final Widget? trailing;
 
   @override
@@ -28,21 +29,24 @@ class QuoteRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+        padding: EdgeInsets.fromLTRB(14, 12, trailing == null ? 14 : 4, 12),
         child: Row(
           children: [
-            if (leading != null) ...[leading!, const SizedBox(width: 8)],
+            StockAvatar(symbol),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(symbol, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(symbol, style: theme.textTheme.titleSmall),
                   const SizedBox(height: 2),
                   Text(
                     stock.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -51,7 +55,7 @@ class QuoteRow extends StatelessWidget {
               quote: feed.watch(symbol),
               builder: (context, q) => LivePriceColumn(quote: q),
             ),
-            if (trailing != null) ...[const SizedBox(width: 4), trailing!],
+            ?trailing,
           ],
         ),
       ),
@@ -59,8 +63,8 @@ class QuoteRow extends StatelessWidget {
   }
 }
 
-/// LTP over "change (change %)", right aligned with tabular figures so
-/// digits do not jitter as prices tick.
+/// LTP over "change  [change % pill]", right aligned with tabular figures
+/// so digits do not jitter as prices tick.
 class LivePriceColumn extends StatelessWidget {
   const LivePriceColumn({super.key, required this.quote});
 
@@ -69,22 +73,53 @@ class LivePriceColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = TradeColors.of(context).forValue(quote.changePaise, theme.colorScheme.onSurfaceVariant);
+    final color = TradeColors.of(context)
+        .forValue(quote.changePaise, theme.colorScheme.onSurfaceVariant);
     const tabular = [FontFeature.tabularFigures()];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(
           formatRupees(quote.ltpPaise),
-          style: theme.textTheme.titleSmall?.copyWith(fontFeatures: tabular, fontWeight: FontWeight.w600),
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontFeatures: tabular,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        const SizedBox(height: 2),
-        Text(
-          '${formatRupees(quote.changePaise, showPlus: true, symbol: false)} '
-          '(${formatPercent(quote.changePercent)})',
-          style: theme.textTheme.bodySmall?.copyWith(color: color, fontFeatures: tabular),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              formatRupees(quote.changePaise, showPlus: true, symbol: false),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: color,
+                fontFeatures: tabular,
+              ),
+            ),
+            const SizedBox(width: 6),
+            ChangePill(percent: quote.changePercent, sign: quote.changePaise),
+          ],
         ),
       ],
     );
   }
+}
+
+/// White rounded container that groups list rows, like a settings section.
+class SectionCard extends StatelessWidget {
+  const SectionCard({
+    super.key,
+    required this.child,
+    this.margin = const EdgeInsets.fromLTRB(16, 4, 16, 16),
+  });
+
+  final Widget child;
+  final EdgeInsets margin;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: margin,
+    child: Card(clipBehavior: Clip.antiAlias, child: child),
+  );
 }

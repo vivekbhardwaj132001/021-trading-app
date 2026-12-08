@@ -27,14 +27,14 @@ class Quote {
   double get changePercent => percentOf(changePaise, prevClosePaise);
 
   Quote next(int newLtpPaise) => Quote(
-        symbol: symbol,
-        ltpPaise: newLtpPaise,
-        prevClosePaise: prevClosePaise,
-        direction: newLtpPaise > ltpPaise
-            ? TickDirection.up
-            : newLtpPaise < ltpPaise
-                ? TickDirection.down
-                : TickDirection.none,
-        sequence: sequence + 1,
-      );
+    symbol: symbol,
+    ltpPaise: newLtpPaise,
+    prevClosePaise: prevClosePaise,
+    direction: newLtpPaise > ltpPaise
+        ? TickDirection.up
+        : newLtpPaise < ltpPaise
+        ? TickDirection.down
+        : TickDirection.none,
+    sequence: sequence + 1,
+  );
 }

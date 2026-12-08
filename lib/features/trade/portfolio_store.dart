@@ -11,7 +11,11 @@ enum OrderSide { buy, sell }
 
 @immutable
 class Holding {
-  const Holding({required this.symbol, required this.quantity, required this.investedPaise});
+  const Holding({
+    required this.symbol,
+    required this.quantity,
+    required this.investedPaise,
+  });
 
   final String symbol;
   final int quantity;
@@ -25,16 +29,20 @@ class Holding {
 
   int currentValuePaise(int ltpPaise) => ltpPaise * quantity;
   int pnlPaise(int ltpPaise) => currentValuePaise(ltpPaise) - investedPaise;
-  double pnlPercent(int ltpPaise) => percentOf(pnlPaise(ltpPaise), investedPaise);
+  double pnlPercent(int ltpPaise) =>
+      percentOf(pnlPaise(ltpPaise), investedPaise);
 
-  Map<String, dynamic> toJson() =>
-      {'symbol': symbol, 'qty': quantity, 'invested': investedPaise};
+  Map<String, dynamic> toJson() => {
+    'symbol': symbol,
+    'qty': quantity,
+    'invested': investedPaise,
+  };
 
   static Holding fromJson(Map<String, dynamic> j) => Holding(
-        symbol: j['symbol'] as String,
-        quantity: j['qty'] as int,
-        investedPaise: j['invested'] as int,
-      );
+    symbol: j['symbol'] as String,
+    quantity: j['qty'] as int,
+    investedPaise: j['invested'] as int,
+  );
 }
 
 @immutable
@@ -64,24 +72,24 @@ class Order {
   int get valuePaise => pricePaise * quantity;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'symbol': symbol,
-        'side': side.name,
-        'qty': quantity,
-        'price': pricePaise,
-        'time': time.toIso8601String(),
-        'realized': realizedPnlPaise,
-      };
+    'id': id,
+    'symbol': symbol,
+    'side': side.name,
+    'qty': quantity,
+    'price': pricePaise,
+    'time': time.toIso8601String(),
+    'realized': realizedPnlPaise,
+  };
 
   static Order fromJson(Map<String, dynamic> j) => Order(
-        id: j['id'] as String,
-        symbol: j['symbol'] as String,
-        side: OrderSide.values.byName(j['side'] as String),
-        quantity: j['qty'] as int,
-        pricePaise: j['price'] as int,
-        time: DateTime.parse(j['time'] as String),
-        realizedPnlPaise: j['realized'] as int?,
-      );
+    id: j['id'] as String,
+    symbol: j['symbol'] as String,
+    side: OrderSide.values.byName(j['side'] as String),
+    quantity: j['qty'] as int,
+    pricePaise: j['price'] as int,
+    time: DateTime.parse(j['time'] as String),
+    realizedPnlPaise: j['realized'] as int?,
+  );
 }
 
 /// Result of [PortfolioStore.placeOrder]: either the executed order or the
@@ -105,7 +113,9 @@ const int kMaxOrderQuantity = 100000;
 int parseQuantity(String raw) {
   final text = raw.trim();
   if (text.isEmpty) throw const FormatException('Enter a quantity');
-  if (text.startsWith('-')) throw const FormatException('Quantity cannot be negative');
+  if (text.startsWith('-')) {
+    throw const FormatException('Quantity cannot be negative');
+  }
   if (text.contains('.') || text.contains(',')) {
     throw const FormatException('Quantity must be a whole number of shares');
   }
@@ -113,7 +123,9 @@ int parseQuantity(String raw) {
   if (value == null) throw const FormatException('Quantity must be a number');
   if (value == 0) throw const FormatException('Quantity must be at least 1');
   if (value > kMaxOrderQuantity) {
-    throw FormatException('Maximum ${groupIndian(kMaxOrderQuantity)} shares per order');
+    throw FormatException(
+      'Maximum ${groupIndian(kMaxOrderQuantity)} shares per order',
+    );
   }
   return value;
 }
@@ -172,12 +184,17 @@ class PortfolioStore extends ChangeNotifier {
       _balancePaise = j['balance'] as int;
       _holdings
         ..clear()
-        ..addEntries([
-          for (final h in j['holdings'] as List)
-            Holding.fromJson(h as Map<String, dynamic>),
-        ].where((h) => isKnownSymbol(h.symbol) && h.quantity > 0).map((h) => MapEntry(h.symbol, h)));
+        ..addEntries(
+          [
+                for (final h in j['holdings'] as List)
+                  Holding.fromJson(h as Map<String, dynamic>),
+              ]
+              .where((h) => isKnownSymbol(h.symbol) && h.quantity > 0)
+              .map((h) => MapEntry(h.symbol, h)),
+        );
       _orders = [
-        for (final o in j['orders'] as List) Order.fromJson(o as Map<String, dynamic>),
+        for (final o in j['orders'] as List)
+          Order.fromJson(o as Map<String, dynamic>),
       ];
     } catch (e) {
       debugPrint('Ignoring unreadable portfolio: $e');

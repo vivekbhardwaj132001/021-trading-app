@@ -26,6 +26,19 @@ keys or services needed. Run the tests with `flutter test`.
 | **Holdings** | Symbol, qty, avg cost, LTP, current value, P&L ₹ and %, all live. Summary card: invested, current value, total P&L ₹ and %. Sort by P&L (default, high → low), symbol, or current value; the P&L sort keeps reordering as prices move. Tap a row → Sell ticket pre-filled. |
 | **Orders** | Wallet balance (starts at ₹10,00,000) and the order history with realized P&L on sells. Reset button for a fresh demo account. |
 
+## Design
+
+- Calm neutral surfaces, so green/red carry the meaning. Tabular figures
+  keep digits from jittering on ticks. Light and dark themes (`lib/theme`).
+- Company logos for each stock (bundled in `assets/logos`, see its README
+  for sources; trademarks belong to their owners). A two-letter badge is
+  the fallback.
+- Markets header: live market breadth (up vs down) and the top gainer/loser.
+- Holdings hero card with current value and total P&L.
+- Order ticket: Buy/Sell toggle, −/+ steppers, quick-quantity chips
+  (1, 5, 10, 25, 50, Max / All), and a submit bar that stays above the keyboard.
+- App icon: 021 Trade's candlestick mark on a dark background.
+
 ## Architecture
 
 ```
@@ -47,7 +60,8 @@ lib/
     holdings/               live portfolio with sorting and summary
     orders/                 wallet + order history
     settings/               feed debug sheet (tick rate, pause)
-  widgets/                  FlashOnTick, QuoteRow, colours, empty state
+  widgets/                  FlashOnTick, QuoteRow, StockAvatar, ChangePill, empty state
+  theme/                    app theme (light + dark)
 ```
 
 State is held in small `ChangeNotifier` stores (`WatchlistStore`,

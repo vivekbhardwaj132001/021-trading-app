@@ -33,14 +33,21 @@ Future<void> showFeedSettings(BuildContext context) {
                 SegmentedButton<double>(
                   segments: [
                     for (final r in MarketFeed.presetRates)
-                      ButtonSegment(value: r, label: Text(r == r.roundToDouble() ? '${r.toInt()}' : '$r')),
+                      ButtonSegment(
+                        value: r,
+                        label: Text(
+                          r == r.roundToDouble() ? '${r.toInt()}' : '$r',
+                        ),
+                      ),
                   ],
                   selected: {feed.tickRate.value},
                   onSelectionChanged: (s) => feed.tickRate.value = s.first,
                 ),
                 const SizedBox(height: 12),
-                Text('≈ ${overall.toStringAsFixed(overall < 10 ? 1 : 0)} ticks/sec overall',
-                    style: theme.textTheme.bodyMedium),
+                Text(
+                  '≈ ${overall.toStringAsFixed(overall < 10 ? 1 : 0)} ticks/sec overall',
+                  style: theme.textTheme.bodyMedium,
+                ),
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,

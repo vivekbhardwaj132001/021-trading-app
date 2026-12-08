@@ -8,6 +8,7 @@ import '../../market/market_feed.dart';
 import '../../market/quote.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/flash_on_tick.dart';
+import '../../widgets/stock_avatar.dart';
 import '../../widgets/trade_colors.dart';
 import '../trade/order_ticket_screen.dart';
 import '../trade/portfolio_store.dart';
@@ -22,7 +23,11 @@ enum HoldingsSort {
 }
 
 /// Sorts holdings by [sort] using the feed's current prices.
-List<String> sortHoldings(List<Holding> holdings, HoldingsSort sort, MarketFeed feed) {
+List<String> sortHoldings(
+  List<Holding> holdings,
+  HoldingsSort sort,
+  MarketFeed feed,
+) {
   int ltp(Holding h) => feed.quote(h.symbol).ltpPaise;
   final sorted = [...holdings];
   switch (sort) {
@@ -33,7 +38,9 @@ List<String> sortHoldings(List<Holding> holdings, HoldingsSort sort, MarketFeed 
       });
     case HoldingsSort.value:
       sorted.sort((a, b) {
-        final c = b.currentValuePaise(ltp(b)).compareTo(a.currentValuePaise(ltp(a)));
+        final c = b
+            .currentValuePaise(ltp(b))
+            .compareTo(a.currentValuePaise(ltp(a)));
         return c != 0 ? c : a.symbol.compareTo(b.symbol);
       });
     case HoldingsSort.symbol:
@@ -65,7 +72,12 @@ class _HoldingsScreenState extends State<HoldingsScreen> {
             initialValue: _sort,
             onSelected: (s) => setState(() => _sort = s),
             itemBuilder: (_) => [
-              for (final s in HoldingsSort.values) CheckedPopupMenuItem(value: s, checked: s == _sort, child: Text(s.label)),
+              for (final s in HoldingsSort.values)
+                CheckedPopupMenuItem(
+                  value: s,
+                  checked: s == _sort,
+                  child: Text(s.label),
+                ),
             ],
           ),
         ],
@@ -85,18 +97,28 @@ class _HoldingsScreenState extends State<HoldingsScreen> {
             children: [
               _SummaryCard(holdings: holdings, feed: scope.feed),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Row(
                   children: [
-                    Text('${holdings.length} holding${holdings.length == 1 ? '' : 's'}',
-                        style: Theme.of(context).textTheme.labelLarge),
+                    Text(
+                      '${holdings.length} holding${holdings.length == 1 ? '' : 's'}',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
                     const Spacer(),
-                    Text('Sorted by ${_sort.label}', style: Theme.of(context).textTheme.labelSmall),
+                    Text(
+                      'Sorted by ${_sort.label}',
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
                   ],
                 ),
               ),
-              const Divider(height: 1),
-              Expanded(child: _HoldingsList(holdings: holdings, sort: _sort, feed: scope.feed)),
+              Expanded(
+                child: _HoldingsList(
+                  holdings: holdings,
+                  sort: _sort,
+                  feed: scope.feed,
+                ),
+              ),
             ],
           );
         },
@@ -116,8 +138,11 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    const tabular = [FontFeature.tabularFigures()];
     return ListenableBuilder(
-      listenable: Listenable.merge([for (final h in holdings) feed.watch(h.symbol)]),
+      listenable: Listenable.merge([
+        for (final h in holdings) feed.watch(h.symbol),
+      ]),
       builder: (context, _) {
         var invested = 0;
         var current = 0;
@@ -126,48 +151,134 @@ class _SummaryCard extends StatelessWidget {
           current += h.currentValuePaise(feed.quote(h.symbol).ltpPaise);
         }
         final pnl = current - invested;
-        final color = TradeColors.of(context).forValue(pnl, theme.colorScheme.onSurface);
-        const tabular = [FontFeature.tabularFigures()];
-        return Card(
-          margin: const EdgeInsets.all(12),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: _metric(context, 'Invested', formatRupees(invested))),
-                    Expanded(child: _metric(context, 'Current value', formatRupees(current), end: true)),
-                  ],
+        final positive = pnl >= 0;
+        const onHero = Colors.white;
+        return Container(
+          margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF1E3FAE), Color(0xFF2F5BEA), Color(0xFF4D7BFF)],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF2F5BEA).withValues(alpha: 0.25),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Current value',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: onHero.withValues(alpha: 0.8),
                 ),
-                const Divider(height: 24),
-                Row(
+              ),
+              const SizedBox(height: 4),
+              Text(
+                formatRupees(current),
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  color: onHero,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: tabular,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color:
+                      (positive
+                              ? const Color(0xFF34D399)
+                              : const Color(0xFFFF8A8A))
+                          .withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Total P&L', style: theme.textTheme.titleSmall),
-                    const Spacer(),
+                    Icon(
+                      positive ? Icons.trending_up : Icons.trending_down,
+                      size: 16,
+                      color: onHero,
+                    ),
+                    const SizedBox(width: 6),
                     Text(
-                      '${formatRupees(pnl, showPlus: true)}  (${formatPercent(percentOf(pnl, invested))})',
-                      style: theme.textTheme.titleMedium?.copyWith(color: color, fontFeatures: tabular, fontWeight: FontWeight.w700),
+                      '${formatRupees(pnl, showPlus: true)}  ${formatPercent(percentOf(pnl, invested))}',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: onHero,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: tabular,
+                      ),
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 16),
+              Divider(color: onHero.withValues(alpha: 0.2)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _heroMetric(
+                      context,
+                      'Invested',
+                      formatRupees(invested),
+                    ),
+                  ),
+                  Expanded(
+                    child: _heroMetric(
+                      context,
+                      'Total P&L',
+                      formatRupees(pnl, showPlus: true),
+                      end: true,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         );
       },
     );
   }
 
-  Widget _metric(BuildContext context, String label, String value, {bool end = false}) {
+  Widget _heroMetric(
+    BuildContext context,
+    String label,
+    String value, {
+    bool end = false,
+  }) {
     final theme = Theme.of(context);
     return Column(
-      crossAxisAlignment: end ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      crossAxisAlignment: end
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
       children: [
-        Text(label, style: theme.textTheme.labelMedium),
-        const SizedBox(height: 4),
-        Text(value,
-            style: theme.textTheme.titleMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+        Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: Colors.white.withValues(alpha: 0.75),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
       ],
     );
   }
@@ -178,7 +289,11 @@ class _SummaryCard extends StatelessWidget {
 /// rebuilds when the order actually changes), so 50+ ticks/sec do not
 /// rebuild the whole list.
 class _HoldingsList extends StatefulWidget {
-  const _HoldingsList({required this.holdings, required this.sort, required this.feed});
+  const _HoldingsList({
+    required this.holdings,
+    required this.sort,
+    required this.feed,
+  });
 
   final List<Holding> holdings;
   final HoldingsSort sort;
@@ -214,8 +329,9 @@ class _HoldingsListState extends State<_HoldingsList> {
     _prices = null;
     // Symbol order never depends on price, so no need to listen.
     if (widget.sort == HoldingsSort.symbol) return;
-    _prices = Listenable.merge([for (final h in widget.holdings) widget.feed.watch(h.symbol)])
-      ..addListener(_onTick);
+    _prices = Listenable.merge([
+      for (final h in widget.holdings) widget.feed.watch(h.symbol),
+    ])..addListener(_onTick);
   }
 
   void _onTick() {
@@ -245,20 +361,37 @@ class _HoldingsListState extends State<_HoldingsList> {
   @override
   Widget build(BuildContext context) {
     final bySymbol = {for (final h in widget.holdings) h.symbol: h};
-    return ListView.separated(
-      padding: const EdgeInsets.only(bottom: 24),
+    final surface = Theme.of(context).colorScheme.surface;
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       itemCount: _order.length,
-      separatorBuilder: (_, _) => const Divider(height: 1, indent: 16),
       itemBuilder: (context, i) {
         final h = bySymbol[_order[i]]!;
-        return _HoldingRow(key: ValueKey(h.symbol), holding: h, feed: widget.feed);
+        final radius = BorderRadius.vertical(
+          top: i == 0 ? const Radius.circular(18) : Radius.zero,
+          bottom: i == _order.length - 1
+              ? const Radius.circular(18)
+              : Radius.zero,
+        );
+        return Material(
+          key: ValueKey(h.symbol),
+          color: surface,
+          shape: RoundedRectangleBorder(borderRadius: radius),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              if (i > 0) const Divider(indent: 66),
+              _HoldingRow(holding: h, feed: widget.feed),
+            ],
+          ),
+        );
       },
     );
   }
 }
 
 class _HoldingRow extends StatelessWidget {
-  const _HoldingRow({super.key, required this.holding, required this.feed});
+  const _HoldingRow({required this.holding, required this.feed});
 
   final Holding holding;
   final MarketFeed feed;
@@ -266,23 +399,41 @@ class _HoldingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     const tabular = [FontFeature.tabularFigures()];
     return InkWell(
-      onTap: () => openOrderTicket(context, symbol: holding.symbol, side: OrderSide.sell),
+      onTap: () => openOrderTicket(
+        context,
+        symbol: holding.symbol,
+        side: OrderSide.sell,
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Row(
           children: [
+            StockAvatar(holding.symbol),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(holding.symbol, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(
+                    holding.symbol,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text('${groupIndian(holding.quantity)} × avg ${formatRupees(holding.avgPricePaise)}',
-                      style: muted?.copyWith(fontFeatures: tabular)),
-                  Text('Invested ${formatRupees(holding.investedPaise)}', style: muted?.copyWith(fontFeatures: tabular)),
+                  Text(
+                    '${groupIndian(holding.quantity)} × avg ${formatRupees(holding.avgPricePaise)}',
+                    style: muted?.copyWith(fontFeatures: tabular),
+                  ),
+                  Text(
+                    'Invested ${formatRupees(holding.investedPaise)}',
+                    style: muted?.copyWith(fontFeatures: tabular),
+                  ),
                 ],
               ),
             ),
@@ -290,16 +441,28 @@ class _HoldingRow extends StatelessWidget {
               quote: feed.watch(holding.symbol),
               builder: (context, Quote q) {
                 final pnl = holding.pnlPaise(q.ltpPaise);
-                final color = TradeColors.of(context).forValue(pnl, theme.colorScheme.onSurfaceVariant);
+                final color = TradeColors.of(context)
+                    .forValue(pnl, theme.colorScheme.onSurfaceVariant);
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('LTP ${formatRupees(q.ltpPaise)}', style: muted?.copyWith(fontFeatures: tabular)),
-                    Text(formatRupees(holding.currentValuePaise(q.ltpPaise)),
-                        style: theme.textTheme.titleSmall?.copyWith(fontFeatures: tabular, fontWeight: FontWeight.w600)),
+                    Text(
+                      'LTP ${formatRupees(q.ltpPaise)}',
+                      style: muted?.copyWith(fontFeatures: tabular),
+                    ),
+                    Text(
+                      formatRupees(holding.currentValuePaise(q.ltpPaise)),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontFeatures: tabular,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     Text(
                       '${formatRupees(pnl, showPlus: true)} (${formatPercent(holding.pnlPercent(q.ltpPaise))})',
-                      style: theme.textTheme.bodySmall?.copyWith(color: color, fontFeatures: tabular),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: color,
+                        fontFeatures: tabular,
+                      ),
                     ),
                   ],
                 );

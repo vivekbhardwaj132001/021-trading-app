@@ -22,16 +22,36 @@ class HomeShell extends StatelessWidget {
       builder: (context, index, _) => Scaffold(
         body: IndexedStack(
           index: index,
-          children: const [WatchlistScreen(), MarketsScreen(), HoldingsScreen(), OrdersScreen()],
+          children: const [
+            WatchlistScreen(),
+            MarketsScreen(),
+            HoldingsScreen(),
+            OrdersScreen(),
+          ],
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: index,
           onDestinationSelected: (i) => tab.value = i,
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.bookmarks_outlined), selectedIcon: Icon(Icons.bookmarks), label: 'Watchlist'),
-            NavigationDestination(icon: Icon(Icons.show_chart), label: 'Markets'),
-            NavigationDestination(icon: Icon(Icons.pie_chart_outline), selectedIcon: Icon(Icons.pie_chart), label: 'Holdings'),
-            NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Orders'),
+            NavigationDestination(
+              icon: Icon(Icons.bookmarks_outlined),
+              selectedIcon: Icon(Icons.bookmarks),
+              label: 'Watchlist',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.show_chart),
+              label: 'Markets',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.pie_chart_outline),
+              selectedIcon: Icon(Icons.pie_chart),
+              label: 'Holdings',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.receipt_long_outlined),
+              selectedIcon: Icon(Icons.receipt_long),
+              label: 'Orders',
+            ),
           ],
         ),
       ),

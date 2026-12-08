@@ -43,7 +43,10 @@ class WatchlistScreen extends StatelessWidget {
                 ? null
                 : PreferredSize(
                     preferredSize: const Size.fromHeight(52),
-                    child: _WatchlistTabs(store: store, selectedId: selected?.id),
+                    child: _WatchlistTabs(
+                      store: store,
+                      selectedId: selected?.id,
+                    ),
                   ),
           ),
           floatingActionButton: selected == null
@@ -70,17 +73,36 @@ class WatchlistScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _addStocks(BuildContext context, WatchlistStore store, Watchlist list) async {
-    final picked = await showStockPicker(context, alreadyAdded: list.symbols.toSet());
+  Future<void> _addStocks(
+    BuildContext context,
+    WatchlistStore store,
+    Watchlist list,
+  ) async {
+    final picked = await showStockPicker(
+      context,
+      alreadyAdded: list.symbols.toSet(),
+    );
     if (picked != null && picked.isNotEmpty) store.addSymbols(list.id, picked);
   }
 
-  Future<void> _createWatchlist(BuildContext context, WatchlistStore store) async {
-    final name = await _askName(context, store, title: 'New watchlist', action: 'Create');
+  Future<void> _createWatchlist(
+    BuildContext context,
+    WatchlistStore store,
+  ) async {
+    final name = await _askName(
+      context,
+      store,
+      title: 'New watchlist',
+      action: 'Create',
+    );
     if (name != null) store.create(name);
   }
 
-  Future<void> _renameWatchlist(BuildContext context, WatchlistStore store, Watchlist list) async {
+  Future<void> _renameWatchlist(
+    BuildContext context,
+    WatchlistStore store,
+    Watchlist list,
+  ) async {
     final name = await _askName(
       context,
       store,
@@ -92,15 +114,25 @@ class WatchlistScreen extends StatelessWidget {
     if (name != null) store.rename(list.id, name);
   }
 
-  Future<void> _deleteWatchlist(BuildContext context, WatchlistStore store, Watchlist list) async {
+  Future<void> _deleteWatchlist(
+    BuildContext context,
+    WatchlistStore store,
+    Watchlist list,
+  ) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Delete "${list.name}"?'),
         content: const Text('The watchlist and its stocks will be removed.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -171,14 +203,27 @@ class _WatchlistBody extends StatelessWidget {
         message: 'Tap "Add stocks" to pick from the 10 available stocks.',
       );
     }
+    final count = watchlist.symbols.length;
+    final scheme = Theme.of(context).colorScheme;
     return ReorderableListView.builder(
       buildDefaultDragHandles: false,
-      padding: const EdgeInsets.only(bottom: 96),
-      itemCount: watchlist.symbols.length,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+      itemCount: count,
+      proxyDecorator: (child, _, _) => Material(
+        elevation: 6,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
       // newIndex is already adjusted for the removed item.
-      onReorderItem: (oldIndex, newIndex) => store.reorder(watchlist.id, oldIndex, newIndex),
+      onReorderItem: (oldIndex, newIndex) =>
+          store.reorder(watchlist.id, oldIndex, newIndex),
       itemBuilder: (context, index) {
         final symbol = watchlist.symbols[index];
+        final radius = BorderRadius.vertical(
+          top: index == 0 ? const Radius.circular(18) : Radius.zero,
+          bottom: index == count - 1 ? const Radius.circular(18) : Radius.zero,
+        );
         // The key is the symbol, so after a reorder each row keeps its own
         // feed subscription and never shows another stock's ticks.
         return Dismissible(
@@ -187,36 +232,73 @@ class _WatchlistBody extends StatelessWidget {
           background: Container(
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.symmetric(horizontal: 24),
-            color: Theme.of(context).colorScheme.errorContainer,
-            child: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.onErrorContainer),
+            decoration: BoxDecoration(
+              color: scheme.errorContainer,
+              borderRadius: radius,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Remove',
+                  style: TextStyle(
+                    color: scheme.onErrorContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+              ],
+            ),
           ),
           onDismissed: (_) {
             store.removeSymbol(watchlist.id, symbol);
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(
-                content: Text('$symbol removed from ${watchlist.name}'),
-                action: SnackBarAction(
-                  label: 'Undo',
-                  onPressed: () {
-                    store.addSymbols(watchlist.id, [symbol]);
-                    final restored = store.lists.firstWhere((w) => w.id == watchlist.id);
-                    store.reorder(watchlist.id, restored.symbols.length - 1, index);
-                  },
+              ..showSnackBar(
+                SnackBar(
+                  content: Text('$symbol removed from ${watchlist.name}'),
+                  action: SnackBarAction(
+                    label: 'Undo',
+                    onPressed: () {
+                      store.addSymbols(watchlist.id, [symbol]);
+                      final restored = store.lists.firstWhere(
+                        (w) => w.id == watchlist.id,
+                      );
+                      store.reorder(
+                        watchlist.id,
+                        restored.symbols.length - 1,
+                        index,
+                      );
+                    },
+                  ),
                 ),
-              ));
+              );
           },
           child: Material(
-            child: QuoteRow(
-              symbol: symbol,
-              onTap: () => openOrderTicket(context, symbol: symbol, side: OrderSide.buy),
-              trailing: ReorderableDragStartListener(
-                index: index,
-                child: const Padding(
-                  padding: EdgeInsets.all(8),
-                  child: Icon(Icons.drag_handle),
+            color: scheme.surface,
+            shape: RoundedRectangleBorder(borderRadius: radius),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (index > 0) const Divider(indent: 66),
+                QuoteRow(
+                  symbol: symbol,
+                  onTap: () => openOrderTicket(
+                    context,
+                    symbol: symbol,
+                    side: OrderSide.buy,
+                  ),
+                  trailing: ReorderableDragStartListener(
+                    index: index,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 8, 6, 8),
+                      child: Icon(Icons.drag_indicator, color: scheme.outline),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         );
@@ -226,7 +308,12 @@ class _WatchlistBody extends StatelessWidget {
 }
 
 class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.title, required this.action, required this.initial, required this.validate});
+  const _NameDialog({
+    required this.title,
+    required this.action,
+    required this.initial,
+    required this.validate,
+  });
 
   final String title;
   final String action;
@@ -238,7 +325,9 @@ class _NameDialog extends StatefulWidget {
 }
 
 class _NameDialogState extends State<_NameDialog> {
-  late final TextEditingController _controller = TextEditingController(text: widget.initial);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  );
   String? _error;
 
   @override
@@ -270,7 +359,10 @@ class _NameDialogState extends State<_NameDialog> {
         onSubmitted: (_) => _submit(),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
         FilledButton(onPressed: _submit, child: Text(widget.action)),
       ],
     );

@@ -18,11 +18,18 @@ class OrderConfirmationScreen extends StatelessWidget {
     final isBuy = order.side == OrderSide.buy;
     final realized = order.realizedPnlPaise;
     return Scaffold(
-      appBar: AppBar(title: const Text('Order executed'), automaticallyImplyLeading: false),
+      appBar: AppBar(
+        title: const Text('Order executed'),
+        automaticallyImplyLeading: false,
+      ),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Icon(Icons.check_circle, size: 72, color: TradeColors.of(context).gain),
+          Icon(
+            Icons.check_circle,
+            size: 72,
+            color: TradeColors.of(context).gain,
+          ),
           const SizedBox(height: 16),
           Text(
             '${isBuy ? 'Bought' : 'Sold'} ${order.quantity} ${order.symbol}',
@@ -30,8 +37,11 @@ class OrderConfirmationScreen extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
-          Text('at ${formatRupees(order.pricePaise)} per share',
-              style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
+          Text(
+            'at ${formatRupees(order.pricePaise)} per share',
+            style: theme.textTheme.bodyLarge,
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 24),
           Card(
             child: Padding(
@@ -40,9 +50,18 @@ class OrderConfirmationScreen extends StatelessWidget {
                 children: [
                   _row(context, 'Order value', formatRupees(order.valuePaise)),
                   if (realized != null)
-                    _row(context, 'Realized P&L', formatRupees(realized, showPlus: true),
-                        color: TradeColors.of(context).forValue(realized, theme.colorScheme.onSurface)),
-                  _row(context, 'Balance now', formatRupees(scope.portfolio.balancePaise)),
+                    _row(
+                      context,
+                      'Realized P&L',
+                      formatRupees(realized, showPlus: true),
+                      color: TradeColors.of(context)
+                          .forValue(realized, theme.colorScheme.onSurface),
+                    ),
+                  _row(
+                    context,
+                    'Balance now',
+                    formatRupees(scope.portfolio.balancePaise),
+                  ),
                   _row(context, 'Order ID', order.id),
                 ],
               ),
@@ -57,19 +76,30 @@ class OrderConfirmationScreen extends StatelessWidget {
             child: const Text('View holdings'),
           ),
           const SizedBox(height: 8),
-          OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Done')),
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Done'),
+          ),
         ],
       ),
     );
   }
 
-  Widget _row(BuildContext context, String label, String value, {Color? color}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            Expanded(child: Text(label)),
-            Text(value, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
-          ],
+  Widget _row(
+    BuildContext context,
+    String label,
+    String value, {
+    Color? color,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      children: [
+        Expanded(child: Text(label)),
+        Text(
+          value,
+          style: TextStyle(color: color, fontWeight: FontWeight.w600),
         ),
-      );
+      ],
+    ),
+  );
 }

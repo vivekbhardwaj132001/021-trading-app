@@ -27,7 +27,8 @@ class FlashOnTick extends StatefulWidget {
   State<FlashOnTick> createState() => _FlashOnTickState();
 }
 
-class _FlashOnTickState extends State<FlashOnTick> with SingleTickerProviderStateMixin {
+class _FlashOnTickState extends State<FlashOnTick>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _flash = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 450),

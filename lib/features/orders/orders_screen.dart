@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_scope.dart';
 import '../../core/money.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/stock_avatar.dart';
 import '../../widgets/trade_colors.dart';
 import '../trade/portfolio_store.dart';
 
@@ -31,12 +32,57 @@ class OrdersScreen extends StatelessWidget {
           final orders = portfolio.orders;
           return Column(
             children: [
-              Card(
-                margin: const EdgeInsets.all(12),
-                child: ListTile(
-                  leading: const Icon(Icons.account_balance_wallet_outlined),
-                  title: const Text('Available balance'),
-                  trailing: Text(formatRupees(portfolio.balancePaise), style: theme.textTheme.titleMedium),
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF111827), Color(0xFF1F2A44)],
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Available balance',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: Colors.white70,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            formatRupees(portfolio.balancePaise),
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${orders.length} order${orders.length == 1 ? '' : 's'} executed',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: Colors.white60,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.account_balance_wallet_rounded,
+                      color: Colors.white54,
+                      size: 40,
+                    ),
+                  ],
                 ),
               ),
               Expanded(
@@ -44,12 +90,24 @@ class OrdersScreen extends StatelessWidget {
                     ? const EmptyState(
                         icon: Icons.receipt_long_outlined,
                         title: 'No orders yet',
-                        message: 'Executed buy and sell orders will be listed here.',
+                        message:
+                            'Executed buy and sell orders will be listed here.',
                       )
-                    : ListView.separated(
-                        itemCount: orders.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1, indent: 16),
-                        itemBuilder: (context, i) => _OrderTile(order: orders[i]),
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                        children: [
+                          Card(
+                            clipBehavior: Clip.antiAlias,
+                            child: Column(
+                              children: [
+                                for (var i = 0; i < orders.length; i++) ...[
+                                  if (i > 0) const Divider(indent: 72),
+                                  _OrderTile(order: orders[i]),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
               ),
             ],
@@ -59,16 +117,27 @@ class OrdersScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmReset(BuildContext context, PortfolioStore portfolio) async {
+  Future<void> _confirmReset(
+    BuildContext context,
+    PortfolioStore portfolio,
+  ) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Reset demo account?'),
-        content: Text('Balance goes back to ${formatRupees(PortfolioStore.startingBalancePaise)} '
-            'and all holdings and orders are cleared. Watchlists are kept.'),
+        content: Text(
+          'Balance goes back to ${formatRupees(PortfolioStore.startingBalancePaise)} '
+          'and all holdings and orders are cleared. Watchlists are kept.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Reset')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Reset'),
+          ),
         ],
       ),
     );
@@ -88,23 +157,57 @@ class _OrderTile extends StatelessWidget {
     final isBuy = order.side == OrderSide.buy;
     final t = order.time;
     String two(int v) => v.toString().padLeft(2, '0');
-    final when = '${two(t.day)}/${two(t.month)} ${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
+    final when =
+        '${two(t.day)}/${two(t.month)} ${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
     final realized = order.realizedPnlPaise;
     return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: (isBuy ? colors.gain : colors.loss).withValues(alpha: 0.15),
-        child: Text(isBuy ? 'B' : 'S', style: TextStyle(color: isBuy ? colors.gain : colors.loss)),
+      leading: StockAvatar(order.symbol),
+      title: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: (isBuy ? colors.gain : colors.loss).withValues(
+                alpha: 0.14,
+              ),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              isBuy ? 'BUY' : 'SELL',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: isBuy ? colors.gain : colors.loss,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              '${order.quantity} × ${order.symbol}',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
-      title: Text('${isBuy ? 'Buy' : 'Sell'} ${order.quantity} ${order.symbol}'),
       subtitle: Text('@ ${formatRupees(order.pricePaise)} · $when'),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text(formatRupees(order.valuePaise), style: theme.textTheme.titleSmall),
+          Text(
+            formatRupees(order.valuePaise),
+            style: theme.textTheme.titleSmall,
+          ),
           if (realized != null)
-            Text(formatRupees(realized, showPlus: true),
-                style: theme.textTheme.bodySmall?.copyWith(color: colors.forValue(realized, theme.colorScheme.onSurfaceVariant))),
+            Text(
+              formatRupees(realized, showPlus: true),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.forValue(
+                  realized,
+                  theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
         ],
       ),
     );

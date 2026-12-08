@@ -7,7 +7,10 @@ import '../../widgets/quote_row.dart';
 
 /// Multi-select picker over the 10 available stocks. Returns the newly
 /// selected symbols in the order they were ticked, or null if dismissed.
-Future<List<String>?> showStockPicker(BuildContext context, {required Set<String> alreadyAdded}) {
+Future<List<String>?> showStockPicker(
+  BuildContext context, {
+  required Set<String> alreadyAdded,
+}) {
   return showModalBottomSheet<List<String>>(
     context: context,
     isScrollControlled: true,
@@ -42,10 +45,19 @@ class _StockPickerState extends State<_StockPicker> {
             padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
             child: Row(
               children: [
-                Expanded(child: Text('Add stocks', style: Theme.of(context).textTheme.titleLarge)),
+                Expanded(
+                  child: Text(
+                    'Add stocks',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
                 FilledButton(
-                  onPressed: _picked.isEmpty ? null : () => Navigator.pop(context, _picked),
-                  child: Text(_picked.isEmpty ? 'Add' : 'Add ${_picked.length}'),
+                  onPressed: _picked.isEmpty
+                      ? null
+                      : () => Navigator.pop(context, _picked),
+                  child: Text(
+                    _picked.isEmpty ? 'Add' : 'Add ${_picked.length}',
+                  ),
                 ),
               ],
             ),
@@ -69,7 +81,9 @@ class _StockPickerState extends State<_StockPicker> {
                       builder: (_, q) => LivePriceColumn(quote: q),
                     ),
                     onChanged: (v) => setState(() {
-                      v ? _picked.add(stock.symbol) : _picked.remove(stock.symbol);
+                      v
+                          ? _picked.add(stock.symbol)
+                          : _picked.remove(stock.symbol);
                     }),
                   ),
               ],
@@ -103,7 +117,11 @@ class _PickerTile extends StatelessWidget {
       onChanged: added ? null : (v) => onChanged(v ?? false),
       controlAffinity: ListTileControlAffinity.leading,
       title: Text(stock.symbol),
-      subtitle: Text(added ? 'Already added' : stock.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        added ? 'Already added' : stock.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       secondary: price,
     );
   }

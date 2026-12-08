@@ -25,14 +25,18 @@ void main() {
     for (final s in kStocks) {
       final q = feed.quote(s.symbol);
       expect(q.ltpPaise % MarketFeed.tickSizePaise, 0);
-      expect((q.ltpPaise - s.basePricePaise).abs(), lessThanOrEqualTo((s.basePricePaise * 0.2).round()));
+      expect(
+        (q.ltpPaise - s.basePricePaise).abs(),
+        lessThanOrEqualTo((s.basePricePaise * 0.2).round()),
+      );
     }
     feed.dispose();
   });
 
   test('tick rate is configurable (5/s per stock = 50/s overall)', () {
     fakeAsync((async) {
-      final feed = MarketFeed(ticksPerSecondPerStock: 5, random: Random(1))..start();
+      final feed = MarketFeed(ticksPerSecondPerStock: 5, random: Random(1))
+        ..start();
       async.elapse(const Duration(seconds: 2));
       expect(feed.totalTicks, inInclusiveRange(99, 100));
       feed.tickRate.value = 1;

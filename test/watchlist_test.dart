@@ -19,7 +19,11 @@ void main() {
   test('create, rename, delete and name validation', () {
     final w = store.create('Banks');
     expect(store.selected!.id, w.id);
-    expect(store.validateName('banks'), isNotNull, reason: 'duplicate names are rejected');
+    expect(
+      store.validateName('banks'),
+      isNotNull,
+      reason: 'duplicate names are rejected',
+    );
     expect(store.validateName('   '), isNotNull);
     store.rename(w.id, 'PSU Banks');
     expect(store.lists.last.name, 'PSU Banks');

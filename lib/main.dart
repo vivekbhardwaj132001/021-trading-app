@@ -5,6 +5,7 @@ import 'core/storage.dart';
 import 'features/trade/portfolio_store.dart';
 import 'features/watchlist/watchlist_store.dart';
 import 'home_shell.dart';
+import 'theme/app_theme.dart';
 import 'market/market_feed.dart';
 
 Future<void> main() async {
@@ -19,7 +20,12 @@ Future<void> main() async {
 }
 
 class TradingApp extends StatefulWidget {
-  const TradingApp({super.key, required this.feed, required this.watchlists, required this.portfolio});
+  const TradingApp({
+    super.key,
+    required this.feed,
+    required this.watchlists,
+    required this.portfolio,
+  });
 
   final MarketFeed feed;
   final WatchlistStore watchlists;
@@ -40,7 +46,6 @@ class _TradingAppState extends State<TradingApp> {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF1E6FD9);
     return AppScope(
       feed: widget.feed,
       watchlists: widget.watchlists,
@@ -49,8 +54,8 @@ class _TradingAppState extends State<TradingApp> {
       child: MaterialApp(
         title: '021 Trade',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(colorSchemeSeed: seed, useMaterial3: true),
-        darkTheme: ThemeData(colorSchemeSeed: seed, brightness: Brightness.dark, useMaterial3: true),
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
         home: const HomeShell(),
       ),
     );

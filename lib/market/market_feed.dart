@@ -19,9 +19,9 @@ class MarketFeed {
     List<Stock> stocks = kStocks,
     double ticksPerSecondPerStock = 2,
     Random? random,
-  })  : _random = random ?? Random(),
-        _symbols = [for (final s in stocks) s.symbol],
-        tickRate = ValueNotifier(ticksPerSecondPerStock) {
+  }) : _random = random ?? Random(),
+       _symbols = [for (final s in stocks) s.symbol],
+       tickRate = ValueNotifier(ticksPerSecondPerStock) {
     for (final s in stocks) {
       _quotes[s.symbol] = ValueNotifier(
         Quote(
